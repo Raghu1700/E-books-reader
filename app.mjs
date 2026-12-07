@@ -7,24 +7,6 @@ const dialog = byId('import-dialog');
 const form = byId('import-form');
 const themes = ['paper', 'sepia', 'night'];
 const palettes = [['#443064','#9c6eab','✦'],['#294a41','#63896b','❧'],['#7c3c35','#c97852','☀'],['#293e63','#5a84af','✧']];
-const samples = [
-  {id:'alice', title:'Alice’s Adventures in Wonderland', author:'Lewis Carroll', text:[
-    'Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do: once or twice she had peeped into the book her sister was reading, but it had no pictures or conversations in it, “and what is the use of a book,” thought Alice “without pictures or conversations?”',
-    'So she was considering in her own mind (as well as she could, for the hot day made her feel very sleepy and stupid), whether the pleasure of making a daisy-chain would be worth the trouble of getting up and picking the daisies, when suddenly a White Rabbit with pink eyes ran close by her.',
-    'There was nothing so very remarkable in that; nor did Alice think it so very much out of the way to hear the Rabbit say to itself, “Oh dear! Oh dear! I shall be late!”',
-    'But when the Rabbit actually took a watch out of its waistcoat-pocket, and looked at it, and then hurried on, Alice started to her feet, for it flashed across her mind that she had never before seen a rabbit with either a waistcoat-pocket, or a watch to take out of it.'
-  ]},
-  {id:'garden', title:'The Secret Garden', author:'Frances Hodgson Burnett', text:[
-    'When Mary Lennox was sent to Misselthwaite Manor to live with her uncle everybody said she was the most disagreeable-looking child ever seen. It was true, too. She had a little thin face and a little thin body, thin light hair and a sour expression.',
-    'Her hair was yellow, and her face was yellow because she had been born in India and had always been ill in one way or another. Her father had held a position under the English Government and had always been busy and ill himself.'
-  ]},
-  {id:'pride', title:'Pride and Prejudice', author:'Jane Austen', text:[
-    'It is a truth universally acknowledged, that a single man in possession of a good fortune, must be in want of a wife.',
-    'However little known the feelings or views of such a man may be on his first entering a neighbourhood, this truth is so well fixed in the minds of the surrounding families, that he is considered as the rightful property of some one or other of their daughters.',
-    '“My dear Mr. Bennet,” said his lady to him one day, “have you heard that Netherfield Park is let at last?”'
-  ]}
-].map((book, color) => ({...book,color,kind:'sample'}));
-
 const saved = JSON.parse(localStorage.getItem('folio-state') || '{}');
 const state = {progress:{}, bookmarks:{}, lastBookmark:{}, recent:null, theme:'paper', size:24, ...saved};
 const database = new Promise((resolve, reject) => {
@@ -46,7 +28,7 @@ async function accessBooks(mode, operation) {
     transaction.onabort = () => reject(transaction.error || request.error);
   });
 }
-let books = [...samples];
+let books = [];
 let tab = 'all';
 let current = null;
 let pdf = null;
@@ -85,11 +67,15 @@ function cover(book) {
   return node;
 }
 function meta(book) {
-  return book.kind === 'sample' ? book.author + ' · Sample' : book.kind === 'pdf' ? 'PDF' : 'Web book';
+  return book.kind === 'pdf' ? 'PDF' : 'Web book';
 }
-function dashboard() {
-  const hero = byId('hero');
-  const featured = books.find(book => book.id === state.recent) || books[0];
+function renderHero(hero, featured) {
+  if (!featured) {
+    const content = element('div','hero-content');
+    content.append(element('h2','','Start your library'),element('p','','Upload a PDF or paste a book link to start reading.'),button('hero-button','Add your first book',showImport));
+    hero.replaceChildren(content);
+    return;
+  }
   const started = Boolean(state.progress[featured.id]);
   const content = element('div','hero-content');
   content.append(element('span','eyebrow',started ? 'CONTINUE READING' : 'START READING'),element('h2','',featured.title),element('p','',meta(featured)),button('hero-button',started ? 'Continue reading' : 'Open book',() => openBook(featured)));
@@ -107,6 +93,11 @@ function dashboard() {
   const art = element('div','hero-art');
   art.append(cover(featured));
   hero.replaceChildren(content, art);
+}
+function dashboard() {
+  const hero = byId('hero');
+  renderHero(hero, books.find(book => book.id === state.recent) || books[0]);
+  hero.classList.toggle('hero-empty', !books.length);
   hero.hidden = tab !== 'all';
   byId('shelf-title').textContent = tab === 'all' ? 'On your shelf' : 'Saved pages';
   const query = byId('search').value.trim().toLowerCase();
@@ -127,10 +118,14 @@ function dashboard() {
   for (const book of filtered) {
     const tile = button('book','',() => openBook(book));
     tile.append(cover(book),element('strong','',book.title),element('small','',meta(book)));
-    shelf.append(tile);
+    const card = element('div','book-card');
+    const remove = button('delete-book','Delete',() => confirmDelete(book));
+    remove.setAttribute('aria-label','Delete ' + book.title);
+    card.append(tile,remove);
+    shelf.append(card);
   }
   if (!total && query) shelf.append(element('p','empty','No matching books.'));
-  if (!query) {
+  if (!query && books.length) {
     const tile = button('tile-add','',showImport);
     const plus = element('span','','＋');
     plus.setAttribute('aria-hidden','true');
@@ -138,6 +133,45 @@ function dashboard() {
     shelf.append(tile);
   }
 }
+
+const deleteDialog = byId('delete-dialog');
+let bookToDelete;
+function confirmDelete(book) {
+  bookToDelete = book;
+  byId('delete-message').textContent = '“' + book.title + '” and its bookmarks and reading progress will be deleted from this device.';
+  byId('delete-error').textContent = '';
+  deleteDialog.showModal();
+}
+byId('delete-cancel').addEventListener('click',() => deleteDialog.close());
+deleteDialog.addEventListener('cancel',event => {
+  if (byId('delete-submit').disabled) event.preventDefault();
+});
+byId('delete-form').addEventListener('submit',async event => {
+  event.preventDefault();
+  const book = bookToDelete;
+  const submit = byId('delete-submit');
+  const cancel = byId('delete-cancel');
+  submit.disabled = true;
+  cancel.disabled = true;
+  try {
+    await accessBooks('readwrite',store => store.delete(book.id));
+    books = books.filter(candidate => candidate.id !== book.id);
+    delete state.progress[book.id];
+    delete state.bookmarks[book.id];
+    delete state.lastBookmark[book.id];
+    if (state.recent === book.id) state.recent = null;
+    persist();
+    deleteDialog.close();
+    dashboard();
+    document.querySelector('.add').focus();
+    notify('Book deleted');
+  } catch {
+    byId('delete-error').textContent = 'The book could not be deleted. Please try again.';
+  } finally {
+    submit.disabled = false;
+    cancel.disabled = false;
+  }
+});
 
 function showImport() {
   form.reset();
@@ -281,7 +315,7 @@ async function importBook(event) {
 }
 
 function totalPages(book) {
-  return book.kind === 'sample' ? book.text.length : book.kind === 'web' ? book.pages.length : book.total;
+  return book.kind === 'web' ? book.pages.length : book.total;
 }
 function resumeAt(book) {
   return state.lastBookmark[book.id] || state.bookmarks[book.id]?.at(-1) || state.progress[book.id]?.page || 1;
@@ -371,7 +405,7 @@ async function renderPage({resetScroll = true} = {}) {
       const layer = new TextLayer({textContentSource:source.streamTextContent(),container:text,viewport});
       layer.render().catch(() => {});
     } else {
-      const paragraphs = book.kind === 'sample' ? [book.text[number - 1]] : book.pages[number - 1];
+      const paragraphs = book.pages[number - 1];
       page.replaceChildren(...paragraphs.map(value => element('p','',value)));
     }
     if (resetScroll) scroll.scrollTo(0,0);
@@ -622,6 +656,7 @@ try {
 } catch {
   notify('This browser could not open local book storage.');
 }
+
 
 
 

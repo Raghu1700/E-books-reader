@@ -46,6 +46,17 @@
     <button type="submit" class="primary" id="import-submit">Add to library</button>
   </form>
 </dialog>
+<dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-message">
+  <form id="delete-form">
+    <h2 id="delete-title">Delete this book?</h2>
+    <p id="delete-message"></p>
+    <p id="delete-error" role="alert"></p>
+    <div class="delete-actions">
+      <button type="button" class="quiet" id="delete-cancel" autofocus>Cancel</button>
+      <button type="submit" class="primary danger" id="delete-submit">Delete book</button>
+    </div>
+  </form>
+</dialog>
 <aside id="dictionary" aria-label="Word definition" hidden>
   <div class="dictionary-head"><strong id="dictionary-word"></strong><button id="dictionary-close" class="quiet" type="button" aria-label="Close definition">×</button></div>
   <p id="dictionary-definition" role="status"></p>
@@ -54,6 +65,7 @@
 <div id="toast" role="status"></div>
 </body>
 </html>
+
 
 
 

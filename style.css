@@ -34,3 +34,4 @@ dialog{width:min(450px,calc(100% - 24px));padding:25px;border:1px solid var(--li
 .definition-row{display:block;margin-bottom:5px}
 .definition-row em{margin-right:7px;opacity:.8}
 #dictionary-search{color:inherit;text-underline-offset:3px;font-weight:600}
+.hero-empty{grid-template-columns:1fr;min-height:245px}.book-card{min-width:0}.book-card .book{display:block;width:100%}.delete-book{margin:6px 0 0;padding:6px 9px;border:0;border-radius:6px;background:transparent;color:#8e3550;font-size:.85rem}.delete-book:hover{background:#f3e3e9}.delete-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}.danger{background:#942e4e}.danger:hover{background:#78243e}#delete-error{color:#a52649}
