@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f8f7f4">
+<title>Folio — Your reading room</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<div class="shell" id="library">
+  <aside class="sidebar">
+    <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">◫</span> folio<span class="brand-period">.</span></a>
+    <nav aria-label="Library">
+      <button class="nav active" data-tab="all"><span aria-hidden="true">▤</span> My library</button>
+      <button class="nav" data-tab="marks"><span aria-hidden="true">♧</span> Bookmarks</button>
+    </nav>
+    <div class="local-note"><span aria-hidden="true">◉</span> Stored on this device</div>
+  </aside>
+  <main class="dashboard">
+    <header class="top"><div><span class="eyebrow">YOUR READING ROOM</span><h1>My library</h1></div><button class="primary add">＋ Add a book</button></header>
+    <section class="hero" id="hero" aria-label="Continue reading"></section>
+    <section aria-labelledby="shelf-title">
+      <div class="shelf-top"><div><h2 id="shelf-title">On your shelf</h2><p id="book-count"></p></div><label class="search"><span aria-hidden="true">⌕</span><input type="search" id="search" placeholder="Search books" aria-label="Search books"></label></div>
+      <div class="books" id="books"></div>
+    </section>
+  </main>
+</div>
+<div id="reader" hidden>
+  <header class="reader-bar"><button class="quiet" id="back">‹ Library</button><strong id="reader-title"></strong><div class="reader-tools"><button class="quiet" id="appearance" aria-controls="settings" aria-expanded="false">Aa</button><button class="quiet" id="mark" aria-label="Bookmark this page" aria-pressed="false"><span class="bookmark-icon" aria-hidden="true"></span></button></div></header>
+  <div id="settings" class="settings" hidden><div class="size-controls"><button id="smaller" aria-label="Decrease text size">A−</button><button id="larger" aria-label="Increase text size">A+</button></div><div class="themes"><button data-theme="paper">Paper</button><button data-theme="sepia">Sepia</button><button data-theme="night">Night</button></div></div>
+  <main id="reading-scroll" tabindex="0" aria-label="Book page"><article id="page"></article><span id="page-ribbon" aria-hidden="true" hidden></span></main>
+  <footer class="turns"><button id="previous" aria-label="Previous page">‹</button><form id="page-jump"><label for="page-input">Page</label><input id="page-input" type="number" inputmode="numeric" min="1" step="1" required aria-label="Page number"><span id="page-total"></span><button type="submit">Go</button></form><span id="page-number" class="sr-only" aria-live="polite"></span><button id="next" aria-label="Next page">›</button></footer>
+</div>
+<dialog id="import-dialog">
+  <form id="import-form">
+    <div class="dialog-heading"><div><h2>Add a book</h2><p>Upload a PDF or paste a book link.</p></div><button type="button" class="quiet" id="cancel" aria-label="Close">×</button></div>
+    <div class="import-tabs"><button type="button" data-mode="file" aria-pressed="true">Upload PDF</button><button type="button" data-mode="url" aria-pressed="false">Paste link</button></div>
+    <label id="drop" class="drop"><input id="file" type="file" accept=".pdf,application/pdf"><span aria-hidden="true">↑</span><strong id="filename">Choose or drop a PDF</strong></label>
+    <div id="url-fields" hidden><label for="url">Book URL</label><input id="url" type="url" placeholder="https://example.com/book.pdf"><p>Supports direct PDFs and readable web pages that allow browser access.</p></div>
+    <label for="book-title">Title <small>(optional)</small></label><input id="book-title" placeholder="Use the file or page title">
+    <p id="import-error" role="alert"></p>
+    <button type="submit" class="primary" id="import-submit">Add to library</button>
+  </form>
+</dialog>
+<aside id="dictionary" aria-label="Word definition" hidden>
+  <div class="dictionary-head"><strong id="dictionary-word"></strong><button id="dictionary-close" class="quiet" type="button" aria-label="Close definition">×</button></div>
+  <p id="dictionary-definition" role="status"></p>
+  <a id="dictionary-search" target="_blank" rel="noopener noreferrer">Search the web</a>
+</aside>
+<div id="toast" role="status"></div>
+</body>
+</html>
+
+
+
+

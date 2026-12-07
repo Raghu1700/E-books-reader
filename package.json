@@ -1,0 +1,14 @@
+{
+  "name": "folio-reader",
+  "version": "1.0.0",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node build.mjs && node serve.mjs"
+  },
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "pdfjs-dist": "^6.5.438"
+  },
+  "private": true
+}
